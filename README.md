@@ -15,5 +15,8 @@
 ## Запуск (Windows)
 1. Просто дважды кликни по **`run.bat`** (или запусти в терминале `.venv\Scripts\python.exe main.py`).
 2. Откроется браузер по адресу `http://127.0.0.1:8765`.
+<<<<<<< HEAD
 "# ValkClipper" 
 "# ValkClipper" 
+=======
+>>>>>>> 08e689c0d969d04927a7246b0e807ef749bdcd19
