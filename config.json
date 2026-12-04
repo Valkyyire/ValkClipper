@@ -1,0 +1,20 @@
+{
+  "output_dir": "D:\\Завантаження\\install\\Робочий стіл\\ValkClipper\\output",
+  "default_whisper_model": "base",
+  "default_language": "ru",
+  "censor_patterns": [
+    "\\b[хx][уy][йяеёию]\\w*",
+    "\\b[пp][иi][зz][дd]\\w*",
+    "\\b[бb][лl][яя]\\w*",
+    "\\b(?:[нn][аa]|[пp][оo]|[зz][аa]|[оo][тt]|[вv]|[сc]|[уy]|[пp][еe][рp][еe]|[дd][оo]|[рp][аa][зz]|[иi][зz])?[еeё][бb]\\w*",
+    "\\b[сc][уy][кk](?:[аaиуе]|о[йм]|ч[а-я]+)\\b",
+    "\\b[пp][иi][дd][оoаa]?[рr]\\w*",
+    "\\b[мm][уy][дd][аa][кkч]\\w*",
+    "\\b[гg][аaоo][нn][дd][оo][нn]\\w*",
+    "\\b[шщ][лl][юy][хx]\\w*",
+    "\\b[жj][оo][пp][ауеы]\\w*"
+  ],
+  "peak_pre_seconds": 12.0,
+  "peak_post_seconds": 18.0,
+  "peak_min_gap_seconds": 20.0
+}

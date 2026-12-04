@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ValkClipper — Стрим-клиппер 9:16</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <span>ValkClipper</span>
+      <span class="brand-tag">9:16 STUDIO</span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="editor">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+        Редактор клипа
+      </button>
+      <button class="tab-btn" data-tab="retention">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="15" cy="9" r="1.5" fill="currentColor"/></svg>
+        Залипалка 9:16
+      </button>
+      <button class="tab-btn" data-tab="youtube">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Нарезка с YouTube
+      </button>
+      <button class="tab-btn" data-tab="batch">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Готовые клипы (Пакет)
+      </button>
+    </div>
+  </header>
+
+  <!-- TAB 1: EDITOR -->
+  <main id="tab-editor" class="workspace">
+    <!-- LEFT: SETTINGS -->
+    <aside class="panel left-panel">
+      <div class="panel-scroll">
+        <!-- Source & Trim -->
+        <section class="card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+              Исходник и тайминг
+            </span>
+            <span id="fileDurationBadge" style="color: var(--muted); font-weight: 500;">—</span>
+          </div>
+
+          <div id="dropZone" class="dropzone">
+            <div class="dropzone-title">Выбери или перетащи видео</div>
+            <div id="fileNameLabel" class="dropzone-sub">MP4, MKV, MOV, WEBM</div>
+            <input id="fileInput" type="file" accept="video/*" hidden />
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              Начало (сек)
+              <input id="trimStart" type="number" step="0.5" min="0" value="0" />
+            </label>
+            <label class="field">
+              Конец (сек)
+              <input id="trimEnd" type="number" step="0.5" min="0" value="60" />
+            </label>
+          </div>
+          <div class="row-between" style="font-size: 11px; color: var(--muted);">
+            <span>Длина клипа: <b id="clipLenLabel" style="color: var(--text);">0.0 с</b></span>
+            <button id="btnFindPeaks" class="btn btn-sm" disabled>Найти пики</button>
+          </div>
+          <div id="peaksList" class="peaks-list hidden"></div>
+
+          <label class="switch">
+            <span>Вырезать тишину / паузы</span>
+            <input id="silenceRemove" type="checkbox" />
+          </label>
+          <div id="silenceOpts" class="collapse">
+            <div class="collapse-inner grid-2" style="display: grid;">
+              <label class="field">
+                Порог (dB)
+                <input id="silenceDb" type="number" value="-35" max="-10" min="-60" />
+              </label>
+              <label class="field">
+                Мин. пауза (сек)
+                <input id="silenceMinDur" type="number" step="0.1" value="0.7" min="0.2" max="5" />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Frame & Blur (Editor Tab) -->
+        <section id="editorFrameCard" class="card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              Кадр 9:16 и размытие
+            </span>
+          </div>
+          <div class="seg-group" id="frameModeGroup">
+            <button class="seg-btn active" data-mode="webcam_top">Вебка сверху</button>
+            <button class="seg-btn" data-mode="no_webcam">Без вебки</button>
+            <button class="seg-btn" data-mode="full_frame">Весь кадр</button>
+          </div>
+
+          <div id="webcamRatioWrap" class="collapse open">
+            <div class="collapse-inner">
+              <div class="row-between">
+                <span style="font-size: 11px; color: var(--muted);">Доля вебки сверху</span>
+                <span id="webcamRatioVal" class="val-pill">30%</span>
+              </div>
+              <input id="webcamRatio" type="range" min="20" max="45" value="30" />
+            </div>
+          </div>
+
+          <div>
+            <div class="row-between" style="margin-bottom: 5px;">
+              <span style="font-size: 11px; color: var(--muted);">Зум основного кадра</span>
+              <span id="gameZoomVal" class="val-pill">100%</span>
+            </div>
+            <input id="gameZoom" type="range" min="100" max="200" value="100" />
+          </div>
+
+          <label class="switch">
+            <span>Размытие фона / боков</span>
+            <input id="blurEnabled" type="checkbox" checked />
+          </label>
+
+          <div id="blurStrengthWrap" class="collapse open">
+            <div class="collapse-inner">
+              <div class="row-between">
+                <span style="font-size: 11px; color: var(--muted);">Сила блюра</span>
+                <span id="blurStrengthVal" class="val-pill">55%</span>
+              </div>
+              <input id="blurStrength" type="range" min="0" max="100" value="55" />
+            </div>
+          </div>
+
+          <div id="noBlurFitWrap" class="collapse">
+            <div class="collapse-inner">
+              <select id="noBlurFit">
+                <option value="crop">Заполнить зону (кроп)</option>
+                <option value="black">Вписать на чёрном фоне</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="switch">
+            <span>Линия-разделитель на стыке</span>
+            <input id="seamDivider" type="checkbox" />
+          </label>
+        </section>
+
+        <!-- Retention Ball Generator (Retention Tab) -->
+        <section id="retentionCard" class="card hidden">
+          <div class="card-title">
+            <span class="card-title-left">
+              <span class="title-icon">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+              </span>
+              Залипалка: шарик и слои
+            </span>
+            <button id="btnRetRandomize" type="button" class="btn btn-sm">Новый паттерн</button>
+          </div>
+
+          <div class="peaks-list" id="retQuickPresets">
+            <button type="button" class="peak-chip" data-ret-preset="fire_rings">Огненные кольца</button>
+            <button type="button" class="peak-chip" data-ret-preset="neon_cube">Неоновый куб</button>
+            <button type="button" class="peak-chip" data-ret-preset="rainbow_hex">Радуга гексагон</button>
+            <button type="button" class="peak-chip" data-ret-preset="cyber_tri">Треугольник</button>
+          </div>
+
+          <div>
+            <div class="row-between" style="margin-bottom: 5px;">
+              <span style="font-size: 11px; color: var(--muted);">Пропорция (верх / шарик)</span>
+              <span id="retRatioVal" class="val-pill">35% / 65%</span>
+            </div>
+            <input id="retTopRatio" type="range" min="20" max="65" value="35" />
+          </div>
+
+          <div>
+            <div style="font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 5px;">Видео сверху</div>
+            <div class="seg-group" id="retTopSourceGroup">
+              <button type="button" class="seg-btn active" data-retsrc="crop">Область (вебка)</button>
+              <button type="button" class="seg-btn" data-retsrc="full">Весь кадр</button>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 5px;">Форма слоёв</div>
+            <div class="seg-group" id="retShapeGroup">
+              <button type="button" class="seg-btn active" data-shape="circle">Кольца</button>
+              <button type="button" class="seg-btn" data-shape="square">Куб</button>
+              <button type="button" class="seg-btn" data-shape="hexagon">Гекс</button>
+              <button type="button" class="seg-btn" data-shape="triangle">Треуг.</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              Слои (<span id="retLayersVal">12</span>)
+              <input id="retLayers" type="range" min="3" max="24" value="12" />
+            </label>
+            <label class="field">
+              Ширина слоя (<span id="retLineWVal">6</span>px)
+              <input id="retLineWidth" type="range" min="2" max="18" value="6" />
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              Скорость прокрутки (<span id="retRotVal">1.4</span>)
+              <input id="retRotSpeed" type="range" min="-5" max="5" step="0.2" value="1.4" />
+            </label>
+            <label class="field">
+              Зазор выхода (<span id="retGapVal">52°</span>)
+              <input id="retGapDeg" type="range" min="20" max="115" value="52" />
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              Скорость шарика (<span id="retBallSpdVal">1.3x</span>)
+              <input id="retBallSpeed" type="range" min="0.4" max="3.0" step="0.1" value="1.3" />
+            </label>
+            <label class="field">
+              Размер шарика (<span id="retBallSizeVal">16</span>px)
+              <input id="retBallSize" type="range" min="6" max="34" value="16" />
+            </label>
+          </div>
+
+          <div>
+            <div class="row-between" style="margin-bottom: 5px;">
+              <span style="font-size: 11px; color: var(--muted);">Гравитация</span>
+              <span id="retGravVal" class="val-pill">0.85</span>
+            </div>
+            <input id="retGravity" type="range" min="0.1" max="2.4" step="0.05" value="0.85" />
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              Цвет слоёв
+              <div id="retLayerColorPicker" class="cpicker">
+                <input id="retLayerColor" type="hidden" value="#FF3B1F" />
+                <button id="retLayerColorBtn" type="button" class="cpicker-trigger">
+                  <span id="retLayerColorSwatch" class="cpicker-swatch" style="background: #FF3B1F;"></span>
+                  <span id="retLayerColorHex">#FF3B1F</span>
+                </button>
+              </div>
+            </label>
+            <label class="field">
+              Цвет шарика
+              <div id="retBallColorPicker" class="cpicker">
+                <input id="retBallColor" type="hidden" value="#FFFFFF" />
+                <button id="retBallColorBtn" type="button" class="cpicker-trigger">
+                  <span id="retBallColorSwatch" class="cpicker-swatch" style="background: #FFFFFF;"></span>
+                  <span id="retBallColorHex">#FFFFFF</span>
+                </button>
+              </div>
+            </label>
+          </div>
+
+          <div class="fx-grid">
+            <label class="fx-tile">
+              <input id="retAltDir" type="checkbox" />
+              <span>Разный сдвиг</span>
+              <span class="fx-dot"></span>
+            </label>
+            <label class="fx-tile">
+              <input id="retRainbow" type="checkbox" />
+              <span>Радуга слоёв</span>
+              <span class="fx-dot"></span>
+            </label>
+            <label class="fx-tile">
+              <input id="retTrail" type="checkbox" checked />
+              <span>Хвост шарика</span>
+              <span class="fx-dot"></span>
+            </label>
+            <label class="fx-tile">
+              <input id="retGlow" type="checkbox" checked />
+              <span>Неон свечение</span>
+              <span class="fx-dot"></span>
+            </label>
+            <label class="fx-tile wide">
+              <input id="retReverseOnBreak" type="checkbox" />
+              <span>Реверс при пробитии слоя</span>
+              <span class="fx-dot"></span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Hook Header -->
+        <section class="card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+              Надпись сверху (Заголовок)
+            </span>
+          </div>
+          <label class="switch">
+            <span>Добавить заголовок поверх</span>
+            <input id="hookEnabled" type="checkbox" />
+          </label>
+          <div id="hookOpts" class="collapse">
+            <div class="collapse-inner">
+              <textarea id="hookText" placeholder="НАПРИМЕР: КОГДА СЛОУМО В ИГРЕ СЛИШКОМ РЕАЛЬНО"></textarea>
+              <div class="grid-2">
+                <label class="field">
+                  Стиль
+                  <select id="hookStyle">
+                    <option value="white_box">Белая плашка</option>
+                    <option value="black_box">Чёрная плашка</option>
+                    <option value="outline">Без плашки</option>
+                  </select>
+                </label>
+                <label class="field">
+                  Размер (<span id="hookSizeVal">44</span>)
+                  <input id="hookFontSize" type="range" min="26" max="68" value="44" />
+                </label>
+              </div>
+              <div>
+                <div class="row-between" style="margin-bottom: 5px;">
+                  <span style="font-size: 11px; color: var(--muted);">Y-позиция заголовка</span>
+                  <span id="hookYVal" class="val-pill">12%</span>
+                </div>
+                <input id="hookY" type="range" min="4" max="82" value="12" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Subtitles -->
+        <section class="card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              Автосубтитры (Whisper)
+            </span>
+          </div>
+          <label class="switch">
+            <span>Включить субтитры</span>
+            <input id="subEnabled" type="checkbox" checked />
+          </label>
+
+          <div class="grid-2">
+            <label class="field">
+              Модель Whisper
+              <select id="subModel">
+                <option value="tiny">tiny (быстро)</option>
+                <option value="base" selected>base (оптимально)</option>
+                <option value="small">small (точнее)</option>
+                <option value="large-v3-turbo">large-v3-turbo (GPU)</option>
+              </select>
+            </label>
+            <label class="field">
+              Шрифт текста
+              <select id="subFont">
+                <option value="montserrat" selected>Montserrat ExtraBold</option>
+                <option value="dela">Dela Gothic One</option>
+                <option value="russo">Russo One</option>
+                <option value="bebas">Bebas Neue</option>
+                <option value="impact">Impact</option>
+                <option value="arial_black">Arial Black</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              Подсветка слова
+              <div id="subColorPicker" class="cpicker">
+                <input id="subColor" type="hidden" value="#FFE600" />
+                <button id="subColorBtn" type="button" class="cpicker-trigger">
+                  <span id="subColorSwatch" class="cpicker-swatch" style="background: #FFE600;"></span>
+                  <span id="subColorHex">#FFE600</span>
+                </button>
+              </div>
+            </label>
+            <label class="field">
+              Размер (<span id="subSizeVal">62</span>)
+              <input id="subFontSize" type="range" min="38" max="96" value="62" />
+            </label>
+          </div>
+
+          <div>
+            <div class="row-between" style="margin-bottom: 5px;">
+              <span style="font-size: 11px; color: var(--muted);">Y-позиция субтитров</span>
+              <span id="subYVal" class="val-pill">31%</span>
+            </div>
+            <input id="subY" type="range" min="8" max="92" value="31" />
+          </div>
+
+          <label class="switch">
+            <span>Цензура мата (***)</span>
+            <input id="subCensor" type="checkbox" checked />
+          </label>
+
+          <button id="btnTranscribe" class="btn btn-purple" disabled>Сгенерировать субтитры</button>
+          <div id="subStatus" class="status-toast"></div>
+          <div id="subsEditor" class="subs-editor"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- CENTER: 16:9 SOURCE MARKUP -->
+    <section class="panel center-panel">
+      <div class="stage-toolbar">
+        <div class="row">
+          <button id="btnPlayPause" class="btn btn-sm" disabled>▶ Плей / Пауза</button>
+          <button id="btnDetectWebcam" class="btn btn-sm btn-purple" disabled>Найти вебку (YuNet)</button>
+        </div>
+        <div id="detectMsg" class="status-toast">Загрузите видео для разметки рамок</div>
+      </div>
+
+      <div id="stageWrap" class="stage-wrap">
+        <div id="stageDropHint" class="stage-drop-hint">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <div style="font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 13px;">Перетащи видео из папки прямо сюда</div>
+          <div style="font-size: 11px; opacity: 0.78;">или нажми, чтобы выбрать файл (MP4, MKV, MOV, WEBM)</div>
+        </div>
+        <div id="videoContainer" class="video-container">
+          <video id="sourceVideo" preload="metadata" playsinline></video>
+          <div id="overlayLayer" class="overlay-layer hidden">
+            <div id="camBoxEl" class="crop-box cam">
+              <span class="crop-label">ВЕБКА</span>
+              <span class="resize-handle nw" data-dir="nw"></span>
+              <span class="resize-handle ne" data-dir="ne"></span>
+              <span class="resize-handle sw" data-dir="sw"></span>
+              <span class="resize-handle se" data-dir="se"></span>
+            </div>
+            <div id="gameBoxEl" class="crop-box game">
+              <span class="crop-label">ОСНОВНОЙ КАДР</span>
+              <span class="resize-handle nw" data-dir="nw"></span>
+              <span class="resize-handle ne" data-dir="ne"></span>
+              <span class="resize-handle sw" data-dir="sw"></span>
+              <span class="resize-handle se" data-dir="se"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <label class="field">Вебка X (%) <input id="camXNum" type="number" min="0" max="95" step="0.5" value="2" /></label>
+        <label class="field">Вебка Y (%) <input id="camYNum" type="number" min="0" max="95" step="0.5" value="4" /></label>
+        <label class="field">Ширина (%) <input id="camWNum" type="number" min="5" max="100" step="0.5" value="25" /></label>
+        <label class="field">Высота (%) <input id="camHNum" type="number" min="5" max="100" step="0.5" value="30" /></label>
+      </div>
+    </section>
+
+    <!-- RIGHT: 9:16 PREVIEW & RENDER QUEUE -->
+    <aside class="panel right-panel">
+      <div class="card-title">
+        <span class="card-title-left">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          Живой предпросмотр 9:16
+        </span>
+      </div>
+      <div class="preview-box">
+        <div class="phone-bezel">
+          <div class="phone-notch"></div>
+          <canvas id="previewCanvas" width="270" height="480"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Сохранение и рендер</div>
+        <div class="row">
+          <input id="outputDirInput" type="text" readonly />
+          <button id="btnChooseFolder" class="btn btn-sm">Папка</button>
+        </div>
+        <div class="grid-2">
+          <button id="btnRender" class="btn btn-primary" disabled>Создать клип</button>
+          <button id="btnOpenOutput" class="btn">Открыть папку</button>
+        </div>
+      </div>
+
+      <div class="card" style="flex: 1; min-height: 90px;">
+        <div class="card-title">
+          <span>Очередь рендера</span>
+          <button id="btnClearQueue" class="btn btn-sm">Очистить</button>
+        </div>
+        <div id="queueList" class="queue-list"></div>
+      </div>
+    </aside>
+
+    <!-- BOTTOM: AFTER EFFECTS MULTI-TRACK TIMELINE -->
+    <section class="panel ae-timeline-panel">
+      <div class="ae-topbar">
+        <div class="ae-transport">
+          <button id="btnJumpStart" class="ae-icon-btn" title="К началу обрезки" disabled>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button id="btnTimelinePlay" class="ae-icon-btn play" title="Плей / Пауза (Space)" disabled>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button id="btnJumpEnd" class="ae-icon-btn" title="К концу обрезки" disabled>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button id="btnSetIn" class="btn btn-sm" title="Поставить начало клипа на текущий кадр [I]" disabled>[ Начало</button>
+          <button id="btnSetOut" class="btn btn-sm" title="Поставить конец клипа на текущий кадр [O]" disabled>Конец ]</button>
+          <button id="btnAddRubup" class="btn btn-sm" style="border-color: rgba(245, 158, 11, 0.5); color: #fbbf24;" title="Вставить баннер RubUP на текущий кадр (остановит видео)" disabled>+ Баннер RubUP</button>
+        </div>
+        <div class="row">
+          <span id="aeRubupBadge" class="ae-io-tag hidden" style="border-color: rgba(245,158,11,0.5); color:#fbbf24; cursor:pointer;" title="Нажми, чтобы убрать баннер">RubUP @ 00:00.0 ✕</span>
+          <span id="aeTrimBadge" class="ae-io-tag">Обрезка: 00:00.0 → 00:00.0</span>
+          <span id="timeReadout" class="time-readout">00:00.0 / 00:00.0</span>
+        </div>
+      </div>
+
+      <div class="ae-tracks-shell">
+        <div class="ae-labels">
+          <div class="ae-label-ruler">TIME</div>
+          <div class="ae-label-row"><span class="ae-dot-v"></span>ВИДЕО</div>
+          <div class="ae-label-row"><span class="ae-dot-s"></span>СУБТИТРЫ</div>
+        </div>
+        <div id="aeLanes" class="ae-lanes">
+          <div id="aeRuler" class="ae-ruler"></div>
+          <div id="aeVideoLane" class="ae-video-lane">
+            <div id="aeFilmstrip" class="ae-filmstrip"></div>
+            <div id="aeWaveform" class="ae-waveform"></div>
+            <div id="aeDimLeft" class="ae-dim-left"></div>
+            <div id="aeDimRight" class="ae-dim-right"></div>
+            <div id="aeTrimRange" class="ae-trim-range hidden">
+              <div id="aeTrimLeft" class="ae-trim-handle left"></div>
+              <div id="aeTrimRight" class="ae-trim-handle right"></div>
+            </div>
+            <div id="aeRubupMarker" class="ae-rubup-marker hidden"></div>
+          </div>
+          <div id="aeSubsLane" class="ae-subs-lane">
+            <span id="aeSubsEmpty" class="ae-subs-empty">Слой субтитров — появится после распознавания Whisper</span>
+          </div>
+          <div id="aePlayhead" class="ae-playhead" style="left: 0%;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 3: YOUTUBE AI CLIPPER (SupoClip) -->
+  <section id="tab-youtube" class="hidden">
+    <div class="batch-wrap">
+      <div class="card">
+        <div class="card-title">Нарезка с YouTube / Twitch (SupoClip AI)</div>
+        <label class="field">
+          Ссылка на видео (YouTube, Twitch, Kick)
+          <input id="ytUrlInput" type="text" placeholder="https://www.youtube.com/watch?v=..." />
+        </label>
+
+        <div class="grid-2">
+          <label class="field">
+            Провайдер ИИ
+            <select id="ytProvider">
+              <option value="orcarouter" selected>OrcaRouter (z-ai/glm-5.3-flash-free)</option>
+              <option value="openrouter">OpenRouter (бесплатные модели)</option>
+              <option value="gemini">Gemini API</option>
+              <option value="openai">OpenAI (GPT-4o-mini)</option>
+            </select>
+          </label>
+          <label class="field">
+            API-ключ (не сохраняется)
+            <input id="ytApiKey" type="password" placeholder="Вставьте свой ключ (только в памяти)" autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div style="font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 5px;">Сколько клипов нарезать</div>
+            <div class="seg-group" id="ytCountGroup">
+              <button type="button" class="seg-btn" data-ytcount="1">1 клип</button>
+              <button type="button" class="seg-btn active" data-ytcount="2">2 клипа</button>
+              <button type="button" class="seg-btn" data-ytcount="3">3 клипа</button>
+            </div>
+          </div>
+          <label class="field">
+            Модель Whisper
+            <select id="ytWhisperModel">
+              <option value="tiny">tiny (быстро)</option>
+              <option value="base" selected>base (оптимально)</option>
+              <option value="small">small (точнее)</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="switch">
+          <span>Сразу отправить найденные клипы в рендер 9:16</span>
+          <input id="ytAutoRender" type="checkbox" checked />
+        </label>
+
+        <div class="row-between">
+          <span id="ytStatus" class="status-toast">Вставьте ссылку и API-ключ (ключ никуда не сохраняется)</span>
+          <button id="btnYtRun" class="btn btn-primary">Найти моменты и нарезать</button>
+        </div>
+      </div>
+
+      <div id="ytResultsCard" class="card hidden">
+        <div class="card-title">Найденные моменты</div>
+        <div id="ytResultsList" class="batch-files"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Очередь рендера</div>
+        <div id="ytQueueMirror" class="queue-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: BATCH MODE -->
+  <section id="tab-batch" class="hidden">
+    <div class="batch-wrap">
+      <div class="card">
+        <div class="card-title">Готовые клипы — пакетное оформление текущими настройками</div>
+        <div id="batchDropZone" class="dropzone">
+          <div class="dropzone-title">Перетащи сюда сразу несколько нарезанных видео</div>
+          <div class="dropzone-sub">К каждому клипу применятся текущие настройки из Редактора / Залипалки, субтитры и эффекты</div>
+          <input id="batchFileInput" type="file" accept="video/*" multiple hidden />
+        </div>
+        <div class="grid-2">
+          <div class="status-toast" style="display:flex;align-items:center;">Используются текущие ручные настройки (рамка, шрифт, эффекты)</div>
+          <label class="field">
+            Модель Whisper для пакета
+            <select id="batchModelSelect">
+              <option value="tiny">tiny (быстро)</option>
+              <option value="base" selected>base (оптимально)</option>
+              <option value="small">small (точнее)</option>
+              <option value="large-v3-turbo">large-v3-turbo (GPU)</option>
+            </select>
+          </label>
+        </div>
+        <div id="batchFilesList" class="batch-files"></div>
+        <div class="row-between">
+          <span id="batchStatus" class="status-toast">Файлы не выбраны</span>
+          <button id="btnRunBatch" class="btn btn-primary" disabled>Запустить пакетный рендер</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Статус очереди</div>
+        <div id="batchQueueMirror" class="queue-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
