@@ -7,34 +7,50 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-mark" title="ValkClipper 9:16 Studio">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </div>
       </div>
-      <span>ValkClipper</span>
-      <span class="brand-tag">9:16 STUDIO</span>
-    </div>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="editor">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
-        Редактор клипа
-      </button>
-      <button class="tab-btn" data-tab="retention">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="15" cy="9" r="1.5" fill="currentColor"/></svg>
-        Залипалка 9:16
-      </button>
-      <button class="tab-btn" data-tab="youtube">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        Нарезка с YouTube
-      </button>
-      <button class="tab-btn" data-tab="batch">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        Готовые клипы (Пакет)
-      </button>
-    </div>
-  </header>
+      <nav class="sidebar-nav tabs">
+        <div id="sidebarIndicator" class="sidebar-indicator"></div>
+        <button class="tab-btn active" data-tab="editor" title="Редактор клипа">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+        </button>
+        <button class="tab-btn" data-tab="retention" title="Залипалка 9:16">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="15" cy="9" r="1.5" fill="currentColor"/></svg>
+        </button>
+        <button class="tab-btn" data-tab="youtube" title="Нарезка с YouTube">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+        <button class="tab-btn" data-tab="batch" title="Готовые клипы (Пакет)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button id="btnFxTest" type="button" class="fx-test-square-btn" title="Тест-меню UI эффектов">✦</button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <div class="lava-bg" aria-hidden="true">
+        <span class="lava-blob b1"></span>
+        <span class="lava-blob b2"></span>
+        <span class="lava-blob b3"></span>
+        <span class="lava-blob b4"></span>
+        <span class="lava-blob b5"></span>
+      </div>
+      <div class="hero-strip">
+        <canvas id="dotMatrixBg" class="dot-matrix-bg" width="360" height="54"></canvas>
+        <div class="hero-left">
+          <span class="hero-title">ValkClipper</span>
+          <span class="hero-sub">9:16 Studio</span>
+        </div>
+      </div>
 
   <!-- TAB 1: EDITOR -->
   <main id="tab-editor" class="workspace">
@@ -60,11 +76,11 @@
           <div class="grid-2">
             <label class="field">
               Начало (сек)
-              <input id="trimStart" type="number" step="0.5" min="0" value="0" />
+              <input id="trimStart" type="number" step="0.01" min="0" value="0" />
             </label>
             <label class="field">
               Конец (сек)
-              <input id="trimEnd" type="number" step="0.5" min="0" value="60" />
+              <input id="trimEnd" type="number" step="0.01" min="0" value="60" />
             </label>
           </div>
           <div class="row-between" style="font-size: 11px; color: var(--muted);">
@@ -85,7 +101,7 @@
               </label>
               <label class="field">
                 Мин. пауза (сек)
-                <input id="silenceMinDur" type="number" step="0.1" value="0.7" min="0.2" max="5" />
+                <input id="silenceMinDur" type="number" step="0.01" value="0.7" min="0.2" max="5" />
               </label>
             </div>
           </div>
@@ -111,7 +127,7 @@
                 <span style="font-size: 11px; color: var(--muted);">Доля вебки сверху</span>
                 <span id="webcamRatioVal" class="val-pill">30%</span>
               </div>
-              <input id="webcamRatio" type="range" min="20" max="45" value="30" />
+              <input id="webcamRatio" type="range" min="20" max="45" value="30"  step="0.01" />
             </div>
           </div>
 
@@ -120,7 +136,7 @@
               <span style="font-size: 11px; color: var(--muted);">Зум основного кадра</span>
               <span id="gameZoomVal" class="val-pill">100%</span>
             </div>
-            <input id="gameZoom" type="range" min="100" max="200" value="100" />
+            <input id="gameZoom" type="range" min="100" max="200" value="100"  step="0.01" />
           </div>
 
           <label class="switch">
@@ -134,7 +150,7 @@
                 <span style="font-size: 11px; color: var(--muted);">Сила блюра</span>
                 <span id="blurStrengthVal" class="val-pill">55%</span>
               </div>
-              <input id="blurStrength" type="range" min="0" max="100" value="55" />
+              <input id="blurStrength" type="range" min="0" max="100" value="55"  step="0.01" />
             </div>
           </div>
 
@@ -177,7 +193,7 @@
               <span style="font-size: 11px; color: var(--muted);">Пропорция (верх / шарик)</span>
               <span id="retRatioVal" class="val-pill">35% / 65%</span>
             </div>
-            <input id="retTopRatio" type="range" min="20" max="65" value="35" />
+            <input id="retTopRatio" type="range" min="20" max="65" value="35"  step="0.01" />
           </div>
 
           <div>
@@ -201,33 +217,33 @@
           <div class="grid-2">
             <label class="field">
               Слои (<span id="retLayersVal">12</span>)
-              <input id="retLayers" type="range" min="3" max="24" value="12" />
+              <input id="retLayers" type="range" min="3" max="24" value="12"  step="0.01" />
             </label>
             <label class="field">
               Ширина слоя (<span id="retLineWVal">6</span>px)
-              <input id="retLineWidth" type="range" min="2" max="18" value="6" />
+              <input id="retLineWidth" type="range" min="2" max="18" value="6"  step="0.01" />
             </label>
           </div>
 
           <div class="grid-2">
             <label class="field">
               Скорость прокрутки (<span id="retRotVal">1.4</span>)
-              <input id="retRotSpeed" type="range" min="-5" max="5" step="0.2" value="1.4" />
+              <input id="retRotSpeed" type="range" min="-5" max="5" step="0.01" value="1.4" />
             </label>
             <label class="field">
               Зазор выхода (<span id="retGapVal">52°</span>)
-              <input id="retGapDeg" type="range" min="20" max="115" value="52" />
+              <input id="retGapDeg" type="range" min="20" max="115" value="52"  step="0.01" />
             </label>
           </div>
 
           <div class="grid-2">
             <label class="field">
               Скорость шарика (<span id="retBallSpdVal">1.3x</span>)
-              <input id="retBallSpeed" type="range" min="0.4" max="3.0" step="0.1" value="1.3" />
+              <input id="retBallSpeed" type="range" min="0.4" max="3.0" step="0.01" value="1.3" />
             </label>
             <label class="field">
               Размер шарика (<span id="retBallSizeVal">16</span>px)
-              <input id="retBallSize" type="range" min="6" max="34" value="16" />
+              <input id="retBallSize" type="range" min="6" max="34" value="16"  step="0.01" />
             </label>
           </div>
 
@@ -236,7 +252,7 @@
               <span style="font-size: 11px; color: var(--muted);">Гравитация</span>
               <span id="retGravVal" class="val-pill">0.85</span>
             </div>
-            <input id="retGravity" type="range" min="0.1" max="2.4" step="0.05" value="0.85" />
+            <input id="retGravity" type="range" min="0.1" max="2.4" step="0.01" value="0.85" />
           </div>
 
           <div class="grid-2">
@@ -317,7 +333,7 @@
                 </label>
                 <label class="field">
                   Размер (<span id="hookSizeVal">44</span>)
-                  <input id="hookFontSize" type="range" min="26" max="68" value="44" />
+                  <input id="hookFontSize" type="range" min="26" max="68" value="44"  step="0.01" />
                 </label>
               </div>
               <div>
@@ -325,7 +341,7 @@
                   <span style="font-size: 11px; color: var(--muted);">Y-позиция заголовка</span>
                   <span id="hookYVal" class="val-pill">12%</span>
                 </div>
-                <input id="hookY" type="range" min="4" max="82" value="12" />
+                <input id="hookY" type="range" min="4" max="82" value="12"  step="0.01" />
               </div>
             </div>
           </div>
@@ -380,7 +396,7 @@
             </label>
             <label class="field">
               Размер (<span id="subSizeVal">62</span>)
-              <input id="subFontSize" type="range" min="38" max="96" value="62" />
+              <input id="subFontSize" type="range" min="38" max="96" value="62"  step="0.01" />
             </label>
           </div>
 
@@ -389,7 +405,7 @@
               <span style="font-size: 11px; color: var(--muted);">Y-позиция субтитров</span>
               <span id="subYVal" class="val-pill">31%</span>
             </div>
-            <input id="subY" type="range" min="8" max="92" value="31" />
+            <input id="subY" type="range" min="8" max="92" value="31"  step="0.01" />
           </div>
 
           <label class="switch">
@@ -408,8 +424,8 @@
     <section class="panel center-panel">
       <div class="stage-toolbar">
         <div class="row">
-          <button id="btnPlayPause" class="btn btn-sm" disabled>▶ Плей / Пауза</button>
-          <button id="btnDetectWebcam" class="btn btn-sm btn-purple" disabled>Найти вебку (YuNet)</button>
+          <button id="btnPlayPause" class="btn btn-sm">▶ Плей / Пауза</button>
+          <button id="btnDetectWebcam" class="btn btn-sm btn-purple">Найти вебку (YuNet)</button>
         </div>
         <div id="detectMsg" class="status-toast">Загрузите видео для разметки рамок</div>
       </div>
@@ -442,10 +458,10 @@
       </div>
 
       <div class="grid-4">
-        <label class="field">Вебка X (%) <input id="camXNum" type="number" min="0" max="95" step="0.5" value="2" /></label>
-        <label class="field">Вебка Y (%) <input id="camYNum" type="number" min="0" max="95" step="0.5" value="4" /></label>
-        <label class="field">Ширина (%) <input id="camWNum" type="number" min="5" max="100" step="0.5" value="25" /></label>
-        <label class="field">Высота (%) <input id="camHNum" type="number" min="5" max="100" step="0.5" value="30" /></label>
+        <label class="field">Вебка X (%) <input id="camXNum" type="number" min="0" max="95" step="0.01" value="2" /></label>
+        <label class="field">Вебка Y (%) <input id="camYNum" type="number" min="0" max="95" step="0.01" value="4" /></label>
+        <label class="field">Ширина (%) <input id="camWNum" type="number" min="5" max="100" step="0.01" value="25" /></label>
+        <label class="field">Высота (%) <input id="camHNum" type="number" min="5" max="100" step="0.01" value="30" /></label>
       </div>
     </section>
 
@@ -471,9 +487,10 @@
           <button id="btnChooseFolder" class="btn btn-sm">Папка</button>
         </div>
         <div class="grid-2">
-          <button id="btnRender" class="btn btn-primary" disabled>Создать клип</button>
+          <button id="btnRender" class="btn btn-primary">Создать клип</button>
           <button id="btnOpenOutput" class="btn">Открыть папку</button>
         </div>
+        <button id="btnClearEditor" class="btn btn-sm" style="width:100%;margin-top:6px;color:var(--muted);" title="Сбросить видео, субтитры и заголовок">Очистить всё</button>
       </div>
 
       <div class="card" style="flex: 1; min-height: 90px;">
@@ -489,18 +506,18 @@
     <section class="panel ae-timeline-panel">
       <div class="ae-topbar">
         <div class="ae-transport">
-          <button id="btnJumpStart" class="ae-icon-btn" title="К началу обрезки" disabled>
+          <button id="btnJumpStart" class="ae-icon-btn" title="К началу обрезки">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
           </button>
-          <button id="btnTimelinePlay" class="ae-icon-btn play" title="Плей / Пауза (Space)" disabled>
+          <button id="btnTimelinePlay" class="ae-icon-btn play" title="Плей / Пауза (Space)">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
           </button>
-          <button id="btnJumpEnd" class="ae-icon-btn" title="К концу обрезки" disabled>
+          <button id="btnJumpEnd" class="ae-icon-btn" title="К концу обрезки">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
           </button>
-          <button id="btnSetIn" class="btn btn-sm" title="Поставить начало клипа на текущий кадр [I]" disabled>[ Начало</button>
-          <button id="btnSetOut" class="btn btn-sm" title="Поставить конец клипа на текущий кадр [O]" disabled>Конец ]</button>
-          <button id="btnAddRubup" class="btn btn-sm" style="border-color: rgba(245, 158, 11, 0.5); color: #fbbf24;" title="Вставить баннер RubUP на текущий кадр (остановит видео)" disabled>+ Баннер RubUP</button>
+          <button id="btnSetIn" class="btn btn-sm" title="Поставить начало клипа на текущий кадр [I]">[ Начало</button>
+          <button id="btnSetOut" class="btn btn-sm" title="Поставить конец клипа на текущий кадр [O]">Конец ]</button>
+          <button id="btnAddRubup" class="btn btn-sm" style="border-color: rgba(245, 158, 11, 0.5); color: #fbbf24;" title="Вставить баннер RubUP на текущий кадр (остановит видео)">+ Баннер RubUP</button>
         </div>
         <div class="row">
           <span id="aeRubupBadge" class="ae-io-tag hidden" style="border-color: rgba(245,158,11,0.5); color:#fbbf24; cursor:pointer;" title="Нажми, чтобы убрать баннер">RubUP @ 00:00.0 ✕</span>
@@ -565,11 +582,10 @@
 
         <div class="grid-2">
           <div>
-            <div style="font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 5px;">Сколько клипов нарезать</div>
-            <div class="seg-group" id="ytCountGroup">
-              <button type="button" class="seg-btn" data-ytcount="1">1 клип</button>
-              <button type="button" class="seg-btn active" data-ytcount="2">2 клипа</button>
-              <button type="button" class="seg-btn" data-ytcount="3">3 клипа</button>
+            <div style="font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 5px;">Сколько клипов нарезать: <span id="ytCountVal" style="color: var(--accent);">3</span></div>
+            <input id="ytCountRange" type="range" min="1" max="10" step="0.01" value="3" class="range-input" style="width: 100%;" />
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-top:2px;">
+              <span>1</span><span>5</span><span>10</span>
             </div>
           </div>
           <label class="field">
@@ -641,6 +657,35 @@
     </div>
   </section>
 
+    </div>
+  </div>
+  <div id="fxTestModal" class="fx-modal hidden">
+    <div class="fx-modal-bg-orbs"></div>
+    <div class="fx-modal-dialog">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <span style="font-weight:800;font-size:15px;color:#fff;">Тест UI-эффектов (CSS)</span>
+        <button id="btnFxTestClose" type="button" class="btn btn-sm">Закрыть</button>
+      </div>
+      <div class="fx-demo-grid">
+        <div class="fx-demo-card fx-rect">
+          <div class="fx-demo-title">Обычный рект</div>
+          <div class="fx-demo-sub">Сплошной фон + чёткий бордер</div>
+        </div>
+        <div class="fx-demo-card fx-blur">
+          <div class="fx-demo-title">Блюр</div>
+          <div class="fx-demo-sub">backdrop-filter: blur(16px)</div>
+        </div>
+        <div class="fx-demo-card fx-shimmer">
+          <div class="fx-demo-title">Переливашка по пикселям</div>
+          <div class="fx-demo-sub">Анимированный градиент + сетка</div>
+        </div>
+        <div class="fx-demo-card fx-frosted">
+          <div class="fx-demo-title">Матовый блюр</div>
+          <div class="fx-demo-sub">blur(28px) saturate(180%) + блик</div>
+        </div>
+      </div>
+    </div>
+  </div>
   <script src="/static/app.js"></script>
 </body>
 </html>

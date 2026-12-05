@@ -204,13 +204,14 @@
   }
 
   function syncUIState() {
-    $("webcamRatioVal").textContent = `${$("webcamRatio").value}%`;
-    $("gameZoomVal").textContent = `${$("gameZoom").value}%`;
-    $("blurStrengthVal").textContent = `${$("blurStrength").value}%`;
-    $("hookSizeVal").textContent = $("hookFontSize").value;
-    $("hookYVal").textContent = `${$("hookY").value}%`;
-    $("subSizeVal").textContent = $("subFontSize").value;
-    $("subYVal").textContent = `${$("subY").value}%`;
+    const rInt = (id) => Math.round(Number($(id).value));
+    $("webcamRatioVal").textContent = `${rInt("webcamRatio")}%`;
+    $("gameZoomVal").textContent = `${rInt("gameZoom")}%`;
+    $("blurStrengthVal").textContent = `${rInt("blurStrength")}%`;
+    $("hookSizeVal").textContent = rInt("hookFontSize");
+    $("hookYVal").textContent = `${rInt("hookY")}%`;
+    $("subSizeVal").textContent = rInt("subFontSize");
+    $("subYVal").textContent = `${rInt("subY")}%`;
 
     const rTop = Number($("retTopRatio").value);
     $("retRatioVal").textContent = `${rTop}% / ${100 - rTop}%`;
@@ -1950,13 +1951,199 @@
   });
 
   // --- YouTube AI Clipper (SupoClip) ---
-  let ytClipCount = 2;
-  document.querySelectorAll("#ytCountGroup .seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      ytClipCount = Number(btn.dataset.ytcount) || 2;
-      document.querySelectorAll("#ytCountGroup .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+  let ytClipCount = 3;
+  const ytCountRange = $("ytCountRange");
+  if (ytCountRange) {
+    ytClipCount = Math.round(Number(ytCountRange.value)) || 3;
+    ytCountRange.addEventListener("input", () => {
+      ytClipCount = Math.round(Number(ytCountRange.value)) || 3;
+      $("ytCountVal").textContent = String(ytClipCount);
     });
-  });
+  }
+
+  function openYtClipInEditor(c) {
+    state.fileId = c.file_id;
+    state.filename = c.filename;
+    state.meta = c.meta;
+    state.subtitles = (c.chunks || [])
+      .filter((ch) => ch.end >= c.start && ch.start <= c.end)
+      .map((ch) => ({
+        ...ch,
+        start: Math.max(0, Number((ch.start - c.start).toFixed(3))),
+        end: Math.max(0.1, Number((ch.end - c.start).toFixed(3))),
+        words: (ch.words || []).map((w) => ({
+          ...w,
+          start: Math.max(0, Number((w.start - c.start).toFixed(3))),
+          end: Math.max(0.05, Number((w.end - c.start).toFixed(3))),
+        })),
+      }));
+    $("fileNameLabel").textContent = c.filename;
+    $("fileDurationBadge").textContent = `${c.meta.width}x${c.meta.height} · ${fmtTime(c.meta.duration)}`;
+    $("trimStart").value = c.start;
+    $("trimEnd").value = c.end;
+    $("hookEnabled").checked = true;
+    $("hookText").value = c.title;
+    const vid = $("sourceVideo");
+    const applyLoaded = () => {
+      vid.currentTime = c.start;
+      $("stageDropHint").classList.add("hidden");
+      $("overlayLayer").classList.remove("hidden");
+      syncOverlayBoxes();
+      renderAETimeline();
+      drawPreview();
+    };
+    vid.onloadeddata = applyLoaded;
+    if (vid.getAttribute("src") !== c.video_url) {
+      vid.src = c.video_url;
+      vid.load();
+    } else if (vid.readyState >= 2) {
+      applyLoaded();
+    }
+    enableEditorControls(c.meta && c.meta.has_audio !== false);
+    try { renderSubtitlesEditor(); } catch {}
+    loadTimelineAssets(c.file_id, c.meta.duration);
+    switchTab("editor");
+  }
+
+  const btnClearEditor = $("btnClearEditor");
+  if (btnClearEditor) {
+    btnClearEditor.addEventListener("click", () => {
+      state.fileId = null;
+      state.filename = "";
+      state.meta = null;
+      state.subtitles = [];
+      const vid = $("sourceVideo");
+      vid.pause();
+      vid.removeAttribute("src");
+      vid.load();
+      $("fileNameLabel").textContent = "Выбери или перетащи видео";
+      $("fileDurationBadge").textContent = "";
+      $("trimStart").value = 0;
+      $("trimEnd").value = 0;
+      $("hookText").value = "";
+      $("stageDropHint").classList.remove("hidden");
+      $("overlayLayer").classList.add("hidden");
+      $("aeFilmstrip").innerHTML = "";
+      $("aeWaveform").innerHTML = "";
+      renderSubtitlesEditor();
+      drawPreview();
+    });
+  }
+
+  function renderYtClipsList(clips) {
+    const card = $("ytResultsCard");
+    const list = $("ytResultsList");
+    if (!list) return;
+    if (card) card.classList.remove("hidden");
+    list.innerHTML = "";
+    if (!clips || !clips.length) {
+      list.innerHTML = `<div class="muted" style="font-size:12px;">Сохранённых клипов пока нет.</div>`;
+      return;
+    }
+    clips.forEach((c) => {
+      const dur = Math.max(1, Math.round((c.end || 0) - (c.start || 0)));
+      const row = document.createElement("div");
+      row.className = "batch-file-row";
+      row.style.alignItems = "center";
+      row.style.gap = "10px";
+
+      const info = document.createElement("div");
+      info.style.cssText = "display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;";
+
+      const titleLine = document.createElement("div");
+      titleLine.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
+
+      const titleSpan = document.createElement("span");
+      titleSpan.style.cssText = "font-weight:700;color:#fff;font-size:13px;";
+      titleSpan.textContent = c.title;
+
+      const editLink = document.createElement("button");
+      editLink.type = "button";
+      editLink.textContent = "изм.";
+      editLink.style.cssText = "background:none;border:none;color:var(--muted);font-size:11px;text-decoration:underline;cursor:pointer;padding:0;";
+      editLink.addEventListener("click", () => {
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.value = c.title;
+        inp.className = "input";
+        inp.style.cssText = "padding:2px 8px;font-size:12px;height:24px;max-width:320px;";
+        const saveTitle = async () => {
+          const nextTitle = inp.value.trim() || c.title;
+          c.title = nextTitle;
+          titleSpan.textContent = nextTitle;
+          titleLine.replaceChild(titleSpan, inp);
+          editLink.style.display = "";
+          if (c.id) {
+            await fetch(`/api/yt/clips/${c.id}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ title: nextTitle }),
+            }).catch(() => {});
+          }
+        };
+        inp.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter") saveTitle();
+          if (ev.key === "Escape") {
+            titleLine.replaceChild(titleSpan, inp);
+            editLink.style.display = "";
+          }
+        });
+        inp.addEventListener("blur", saveTitle);
+        editLink.style.display = "none";
+        titleLine.replaceChild(inp, titleSpan);
+        inp.focus();
+        inp.select();
+      });
+
+      titleLine.appendChild(titleSpan);
+      titleLine.appendChild(editLink);
+
+      const metaLine = document.createElement("span");
+      metaLine.style.cssText = "font-size:11px;color:var(--muted);";
+      metaLine.textContent = `${fmtTime(c.start)} → ${fmtTime(c.end)} · ${dur} сек${c.reason ? " · " + c.reason : ""}`;
+
+      info.appendChild(titleLine);
+      info.appendChild(metaLine);
+
+      const actions = document.createElement("div");
+      actions.style.cssText = "display:flex;gap:6px;flex-shrink:0;";
+
+      const openBtn = document.createElement("button");
+      openBtn.className = "btn btn-sm";
+      openBtn.textContent = "Открыть в редакторе";
+      openBtn.addEventListener("click", () => openYtClipInEditor(c));
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn btn-sm";
+      delBtn.style.cssText = "color:#ff6b6b;border-color:rgba(255,107,107,0.35);";
+      delBtn.textContent = "Удалить";
+      delBtn.addEventListener("click", async () => {
+        if (c.id) {
+          await fetch(`/api/yt/clips/${c.id}`, { method: "DELETE" }).catch(() => {});
+        }
+        row.remove();
+        if (!list.children.length) {
+          list.innerHTML = `<div class="muted" style="font-size:12px;">Сохранённых клипов пока нет.</div>`;
+        }
+      });
+
+      actions.appendChild(openBtn);
+      actions.appendChild(delBtn);
+      row.appendChild(info);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+  }
+
+  async function loadSavedYtClips() {
+    try {
+      const res = await fetch("/api/yt/clips");
+      if (!res.ok) return;
+      const data = await res.json();
+      renderYtClipsList(data.clips || []);
+    } catch {}
+  }
+  loadSavedYtClips();
 
   $("btnYtRun").addEventListener("click", async () => {
     const url = $("ytUrlInput").value.trim();
@@ -1965,7 +2152,16 @@
     if (!apiKey) { $("ytStatus").textContent = "Введите API-ключ"; return; }
 
     $("btnYtRun").disabled = true;
-    $("ytStatus").textContent = "Скачивание видео (yt-dlp), Whisper и анализ ИИ... Это может занять 30–120 сек.";
+    $("ytStatus").textContent = "Подготовка к скачиванию...";
+    const ytPoll = setInterval(async () => {
+      try {
+        const pr = await fetch("/api/yt/progress");
+        if (pr.ok) {
+          const pj = await pr.json();
+          if (pj.message) $("ytStatus").textContent = pj.message;
+        }
+      } catch {}
+    }, 700);
     try {
       const res = await fetch("/api/yt/analyze", {
         method: "POST",
@@ -1987,60 +2183,10 @@
       list.innerHTML = "";
 
       const baseSettings = readSettings();
+      await loadSavedYtClips();
       const queueItems = [];
 
       clips.forEach((c) => {
-        const row = document.createElement("div");
-        row.className = "batch-file-row";
-        row.innerHTML = `
-          <div style="display:flex;flex-direction:column;gap:2px;max-width:640px;">
-            <span style="font-weight:700;color:#fff;">${c.title} <span style="color:var(--accent);">(${c.score}%)</span></span>
-            <span style="font-size:11px;color:var(--muted);">${fmtTime(c.start)} → ${fmtTime(c.end)} · ${c.reason || ""}</span>
-          </div>
-        `;
-        const openBtn = document.createElement("button");
-        openBtn.className = "btn btn-sm";
-        openBtn.textContent = "Открыть в редакторе";
-        openBtn.addEventListener("click", () => {
-          state.fileId = data.file_id;
-          state.filename = data.filename;
-          state.meta = data.meta;
-          state.subtitles = (data.chunks || [])
-            .filter((ch) => ch.end >= c.start && ch.start <= c.end)
-            .map((ch) => ({
-              ...ch,
-              start: Math.max(0, Number((ch.start - c.start).toFixed(3))),
-              end: Math.max(0.1, Number((ch.end - c.start).toFixed(3))),
-              words: (ch.words || []).map((w) => ({
-                ...w,
-                start: Math.max(0, Number((w.start - c.start).toFixed(3))),
-                end: Math.max(0.05, Number((w.end - c.start).toFixed(3))),
-              })),
-            }));
-          $("fileNameLabel").textContent = data.filename;
-          $("fileDurationBadge").textContent = `${data.meta.width}x${data.meta.height} · ${fmtTime(data.meta.duration)}`;
-          $("trimStart").value = c.start;
-          $("trimEnd").value = c.end;
-          $("hookEnabled").checked = true;
-          $("hookText").value = c.title;
-          const vid = $("sourceVideo");
-          vid.src = data.video_url;
-          vid.onloadeddata = () => {
-            vid.currentTime = c.start;
-            $("stageDropHint").classList.add("hidden");
-            $("overlayLayer").classList.remove("hidden");
-            syncOverlayBoxes();
-            renderAETimeline();
-            drawPreview();
-          };
-          renderSubtitlesEditor();
-          enableEditorControls(data.meta.has_audio !== false);
-          loadTimelineAssets(data.file_id, data.meta.duration);
-          switchTab("editor");
-        });
-        row.appendChild(openBtn);
-        list.appendChild(row);
-
         const clipSubs = (data.chunks || [])
           .filter((ch) => ch.end >= c.start && ch.start <= c.end)
           .map((ch) => ({
@@ -2086,9 +2232,68 @@
     } catch (e) {
       $("ytStatus").textContent = e.message;
     } finally {
+      clearInterval(ytPoll);
       $("btnYtRun").disabled = false;
     }
   });
+
+  const btnFxTest = $("btnFxTest");
+  const fxTestModal = $("fxTestModal");
+  const btnFxTestClose = $("btnFxTestClose");
+  if (btnFxTest && fxTestModal) {
+    btnFxTest.addEventListener("click", () => fxTestModal.classList.remove("hidden"));
+    if (btnFxTestClose) {
+      btnFxTestClose.addEventListener("click", () => fxTestModal.classList.add("hidden"));
+    }
+    fxTestModal.addEventListener("click", (e) => {
+      if (e.target === fxTestModal) fxTestModal.classList.add("hidden");
+    });
+  }
+
+  const dotCanvas = $("dotMatrixBg");
+  if (dotCanvas) {
+    const dctx = dotCanvas.getContext("2d");
+    let dtPhase = 0;
+    const drawDots = () => {
+      const w = dotCanvas.width;
+      const h = dotCanvas.height;
+      dctx.clearRect(0, 0, w, h);
+      const step = 6;
+      for (let x = 12; x < w - 8; x += step) {
+        for (let y = 5; y < h - 4; y += step) {
+          const dx1 = (x - w * 0.62) / 56;
+          const dy1 = (y - h * 0.48) / 20;
+          const dx2 = (x - w * 0.78) / 46;
+          const dy2 = (y - h * 0.52) / 18;
+          const d1 = Math.exp(-(dx1 * dx1 + dy1 * dy1));
+          const d2 = Math.exp(-(dx2 * dx2 + dy2 * dy2));
+          const wave = 0.85 + 0.15 * Math.sin(dtPhase + x * 0.05 + y * 0.08);
+          const v = Math.min(1, (d1 + d2 * 0.9) * wave);
+          if (v > 0.08) {
+            dctx.fillStyle = `rgba(255,255,255,${(v * 0.85).toFixed(2)})`;
+            dctx.beginPath();
+            dctx.arc(x, y, 0.5 + v * 1.6, 0, Math.PI * 2);
+            dctx.fill();
+          }
+        }
+      }
+      dtPhase += 0.035;
+      requestAnimationFrame(drawDots);
+    };
+    requestAnimationFrame(drawDots);
+  }
+
+  function syncSidebarIndicator() {
+    const ind = $("sidebarIndicator");
+    const active = document.querySelector(".sidebar-nav .tab-btn.active");
+    if (ind && active) {
+      ind.style.transform = `translateY(${active.offsetTop}px)`;
+    }
+  }
+  document.querySelectorAll(".sidebar-nav .tab-btn").forEach((b) => {
+    b.addEventListener("click", () => requestAnimationFrame(syncSidebarIndicator));
+  });
+  syncSidebarIndicator();
 
   init();
 })();

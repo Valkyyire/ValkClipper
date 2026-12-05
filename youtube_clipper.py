@@ -10,7 +10,7 @@ from typing import Any
 from config import find_ffmpeg_bins
 
 
-def download_video_by_url(url: str, out_path: Path) -> str:
+def download_video_by_url(url: str, out_path: Path, progress_cb: Any = None) -> str:
     """Downloads video from YouTube/Twitch/Kick via yt-dlp into `out_path`."""
     import yt_dlp
 
@@ -18,6 +18,24 @@ def download_video_by_url(url: str, out_path: Path) -> str:
     clean_url = url.strip()
     if not clean_url:
         raise ValueError("Укажите ссылку на видео")
+
+    def _hook(d: dict[str, Any]) -> None:
+        if not progress_cb:
+            return
+        st = d.get("status")
+        if st == "downloading":
+            total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            done = d.get("downloaded_bytes") or 0
+            if total > 0:
+                pct = min(100, int(done * 100 / total))
+                mb_done = done / (1024 * 1024)
+                mb_tot = total / (1024 * 1024)
+                progress_cb(pct, f"Скачивание видео: {pct}% ({mb_done:.1f} / {mb_tot:.1f} МБ)")
+            else:
+                mb_done = done / (1024 * 1024)
+                progress_cb(0, f"Скачивание видео: {mb_done:.1f} МБ")
+        elif st == "finished":
+            progress_cb(100, "Скачивание завершено, сборка MP4...")
 
     ydl_opts: dict[str, Any] = {
         "format": "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/b[ext=mp4]/b",
@@ -27,6 +45,7 @@ def download_video_by_url(url: str, out_path: Path) -> str:
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
+        "progress_hooks": [_hook],
     }
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -44,8 +63,10 @@ def download_video_by_url(url: str, out_path: Path) -> str:
     return title
 
 
-def _extract_json_array(text: str) -> list[dict[str, Any]]:
-    cleaned = text.strip()
+def _extract_json_array(text: str | None) -> list[dict[str, Any]]:
+    cleaned = (text or "").strip()
+    if not cleaned:
+        raise RuntimeError("ИИ вернул пустой ответ, попробуйте ещё раз")
     cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
     cleaned = re.sub(r"\s*```$", "", cleaned)
     m = re.search(r"\[.*\]", cleaned, re.DOTALL)
@@ -72,7 +93,7 @@ def find_viral_clips_llm(
     if not key:
         raise ValueError("Введите API-ключ")
 
-    count = max(1, min(3, int(clip_count)))
+    count = max(1, min(10, int(clip_count)))
 
     # Format compact transcript lines (cap at ~18k chars to fit any free tier context)
     lines: list[str] = []
@@ -143,7 +164,8 @@ def find_viral_clips_llm(
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="replace")
             raise RuntimeError(f"Ошибка API ({e.code}): {err_body[:300]}")
-        raw_text = body["choices"][0]["message"]["content"]
+        msg = body["choices"][0]["message"]
+        raw_text = msg.get("content") or msg.get("reasoning") or ""
 
     clips = _extract_json_array(raw_text)[:count]
     normalized: list[dict[str, Any]] = []

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import queue
 import shutil
 import socket
@@ -300,7 +301,9 @@ def api_yt_analyze(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     wav_path = TEMP_DIR / f"yt_{file_id}.wav"
 
     try:
-        title = download_video_by_url(url, dest)
+        _set_yt_status(0, "Подготовка к скачиванию...")
+        title = download_video_by_url(url, dest, progress_cb=_set_yt_status)
+        _set_yt_status(100, "Анализ видео (ffprobe)...")
         meta = probe_video(dest)
         FILES_DB[file_id] = {
             "file_id": file_id,
@@ -312,13 +315,16 @@ def api_yt_analyze(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
             raise HTTPException(status_code=400, detail="В скачанном видео нет аудиодорожки")
 
         hw = detect_hardware()
+        _set_yt_status(100, "Извлечение аудиодорожки...")
         extract_wav(dest, wav_path, 0.0, float(meta["duration"]))
+        _set_yt_status(100, f"Транскрибация речи (Whisper {model_size})...")
         chunks = transcribe_clip(
             wav_path,
             model_size=model_size,
             language="ru",
             use_cuda=bool(hw["cuda_available"]),
         )
+        _set_yt_status(100, "Поиск лучших моментов через ИИ...")
         clips = find_viral_clips_llm(
             chunks=chunks,
             duration=float(meta["duration"]),
@@ -326,12 +332,36 @@ def api_yt_analyze(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
             provider=provider,
             api_key=api_key,
         )
+        saved_items = _load_yt_clips()
+        new_records = []
+        for c in clips:
+            cid = uuid.uuid4().hex[:10]
+            rel_chunks = [
+                ch for ch in chunks
+                if ch.get("end", 0) >= c["start"] and ch.get("start", 0) <= c["end"]
+            ]
+            rec = {
+                "id": cid,
+                "file_id": file_id,
+                "filename": f"{title}.mp4",
+                "video_path": str(dest),
+                "video_url": f"/api/video/{file_id}",
+                "meta": meta,
+                "start": c["start"],
+                "end": c["end"],
+                "title": c["title"],
+                "reason": c.get("reason", ""),
+                "chunks": rel_chunks,
+                "created_at": time.time(),
+            }
+            new_records.append(rec)
+        _save_yt_clips(new_records + saved_items)
         return {
             "file_id": file_id,
             "filename": f"{title}.mp4",
             "video_url": f"/api/video/{file_id}",
             "meta": meta,
-            "clips": clips,
+            "clips": new_records,
             "chunks": chunks,
         }
     except HTTPException:
@@ -340,6 +370,91 @@ def api_yt_analyze(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
         raise HTTPException(status_code=500, detail=str(exc))
     finally:
         wav_path.unlink(missing_ok=True)
+
+
+YT_CLIPS_FILE = BASE_DIR / "cache" / "yt_clips.json"
+
+
+def _load_yt_clips() -> list[dict]:
+    """Load saved YouTube clips from disk and re-register existing video files."""
+    if not YT_CLIPS_FILE.exists():
+        return []
+    try:
+        items = json.loads(YT_CLIPS_FILE.read_text(encoding="utf-8"))
+        if not isinstance(items, list):
+            return []
+        for item in items:
+            fid = item.get("file_id")
+            vpath = item.get("video_path")
+            if fid and vpath and Path(vpath).exists() and fid not in FILES_DB:
+                FILES_DB[fid] = {
+                    "file_id": fid,
+                    "filename": item.get("filename", f"{fid}.mp4"),
+                    "path": vpath,
+                    "meta": item.get("meta", {}),
+                }
+        return items
+    except Exception:
+        return []
+
+
+def _save_yt_clips(items: list[dict]) -> None:
+    """Persist YouTube clips list to disk."""
+    YT_CLIPS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    YT_CLIPS_FILE.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+@app.get("/api/yt/clips")
+def get_yt_clips():
+    """Return all saved YouTube clips."""
+    return {"clips": _load_yt_clips()}
+
+
+@app.patch("/api/yt/clips/{clip_id}")
+async def update_yt_clip(clip_id: str, request: Request):
+    """Update title or trim bounds of a saved YouTube clip."""
+    body = await request.json()
+    items = _load_yt_clips()
+    updated = None
+    for item in items:
+        if item.get("id") == clip_id:
+            if "title" in body and isinstance(body["title"], str):
+                item["title"] = body["title"].strip() or item["title"]
+            if "start" in body:
+                item["start"] = float(body["start"])
+            if "end" in body:
+                item["end"] = float(body["end"])
+            updated = item
+            break
+    if not updated:
+        raise HTTPException(status_code=404, detail="Клип не найден")
+    _save_yt_clips(items)
+    return {"clip": updated}
+
+
+@app.delete("/api/yt/clips/{clip_id}")
+def delete_yt_clip(clip_id: str):
+    """Delete a saved YouTube clip from the list."""
+    items = _load_yt_clips()
+    new_items = [item for item in items if item.get("id") != clip_id]
+    if len(new_items) == len(items):
+        raise HTTPException(status_code=404, detail="Клип не найден")
+    _save_yt_clips(new_items)
+    return {"ok": True}
+
+
+YT_STATUS: dict[str, Any] = {"percent": 0, "message": ""}
+
+
+def _set_yt_status(pct: int, msg: str) -> None:
+    YT_STATUS["percent"] = pct
+    YT_STATUS["message"] = msg
+
+
+@app.get("/api/yt/progress")
+def get_yt_progress():
+    """Return live progress for YouTube download/transcription/AI analysis."""
+    return YT_STATUS
 
 
 @app.get("/api/presets")
